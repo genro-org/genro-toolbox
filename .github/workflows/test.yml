@@ -44,8 +44,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The crate ships its own copy of the period dictionaries.
+      - name: Check that the Rust locale copies match the Python dictionaries
+        run: |
+          for locale in en it; do
+            cmp "src/genro_toolbox/dates/locales/$locale.json" "rs/locales/$locale.json"
+          done
       - name: Run Rust tests with the shared period corpus
         run: cargo test --manifest-path rs/Cargo.toml --all-features
+      - name: Check the crates.io package
+        run: cargo publish --manifest-path rs/Cargo.toml --dry-run
 
   test-js:
     runs-on: ubuntu-latest

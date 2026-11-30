@@ -51,16 +51,12 @@ struct Dictionary {
 }
 
 static EN: LazyLock<Dictionary> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../src/genro_toolbox/dates/locales/en.json"
-    ))
-    .expect("valid English period dictionary")
+    serde_json::from_str(include_str!("../locales/en.json"))
+        .expect("valid English period dictionary")
 });
 static IT: LazyLock<Dictionary> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../src/genro_toolbox/dates/locales/it.json"
-    ))
-    .expect("valid Italian period dictionary")
+    serde_json::from_str(include_str!("../locales/it.json"))
+        .expect("valid Italian period dictionary")
 });
 
 struct Parser<'a> {

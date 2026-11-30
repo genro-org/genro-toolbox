@@ -3,8 +3,13 @@ name = "genro-toolbox"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Shared Genro Rust utilities"
-publish = false
+description = "Shared Genro Rust utilities: ordered named arguments and a period parser"
+repository = "https://github.com/genro-org/genro-toolbox"
+readme = "README.md"
+keywords = ["genro", "kwargs", "named-arguments", "dates"]
+categories = ["rust-patterns", "date-and-time"]
+# The tests read the shared corpus outside rs/. They run in the repository CI.
+exclude = ["tests/"]
 
 [features]
 dates = ["dep:chrono", "dep:serde", "dep:serde_json"]

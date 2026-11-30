@@ -31,6 +31,14 @@ pip install genro-toolbox
 The JavaScript package `@genrojs/toolbox` (npm) lives in `js/` and is
 released from the same tag. See [JavaScript](#javascript).
 
+## Rust
+
+The local Cargo crate in `rs/` exports `kw!` and `Kwargs` for ordered named arguments.
+Enable the `dates` feature for `genro_toolbox::dates::parse_period(text, workdate, locale)`.
+It returns inclusive optional bounds and reads the Italian and English dictionaries shipped
+with the Python implementation. Run `cargo test --manifest-path rs/Cargo.toml --all-features`
+to check the shared period corpus, corrections and keyword examples.
+
 ## Features
 
 - **extract_kwargs** - Decorator to group kwargs by prefix

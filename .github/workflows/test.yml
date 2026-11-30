@@ -40,6 +40,13 @@ jobs:
           files: ./coverage.xml
           fail_ci_if_error: false
 
+  test-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Rust tests with the shared period corpus
+        run: cargo test --manifest-path rs/Cargo.toml --all-features
+
   test-js:
     runs-on: ubuntu-latest
     steps:

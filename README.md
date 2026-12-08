@@ -293,12 +293,39 @@ Languages live in JSON files (`genro_toolbox/dates/locales/it.json`,
 
 ## JavaScript
 
-`@genrojs/toolbox` holds the JavaScript side of `dates.parse_period`. It has no
-dependencies and no build step, and it never reads the clock or the timezone.
+`@genrojs/toolbox` provides Genro IDs and date parsing without dependencies
+or a build step.
 
 ```bash
 npm install @genrojs/toolbox
 ```
+
+```javascript
+import {getUuid} from '@genrojs/toolbox';
+
+const pageId = getUuid();
+```
+
+`getUuid()` is the synchronous equivalent of Python's `get_uuid()`. It works
+offline in Node.js, browsers and Web Workers with BigInt and Web Crypto.
+It requires `globalThis.crypto.getRandomValues` and throws if unavailable.
+
+Each ID matches `^Z[0-9A-Za-z]{21}$`. After `Z`, nine base62 digits encode
+microseconds since 2025-01-01 UTC. The final twelve encode nine random bytes
+as an unsigned big-endian integer modulo `62 ** 12`. Both fields use
+`0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz` and zero padding.
+
+JavaScript uses `Date.now()` in all three environments. Its resolution is
+one millisecond or coarser, even though the encoded unit is microseconds.
+Python can resolve finer intervals. IDs with equal timestamps have no
+guaranteed generation order.
+
+Run `npm test` for Node.js parity checks. With Playwright and its Chromium
+browser installed, `node js/test/uid-browser.cjs` runs the same ID checks
+offline in a page and a module Worker.
+
+The date parser corresponds to Python's `dates.parse_period` and never
+reads the clock or timezone.
 
 ```javascript
 import {parseDateExpression} from '@genrojs/toolbox';

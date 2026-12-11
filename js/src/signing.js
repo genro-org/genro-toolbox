@@ -10,6 +10,8 @@
  *     <payload>.<expiry>.<signature>
  *
  * The signature is HMAC-SHA256 over the encoded "<payload>.<expiry>" prefix.
+ * A payload can be text or bytes. Text is signed as its UTF-8 bytes; verify()
+ * returns text and verifyBytes() returns the bytes, for example a compressed payload.
  * The functions are synchronous and use no platform crypto module, so they run
  * in Node, Bun, browsers and Workers alike. Keep the key on the server.
  */
@@ -126,7 +128,7 @@ function compareDigest(a, b) {
 
 /**
  * Sign a payload, optionally giving it a lifetime.
- * @param {string} payload - The string to protect. Any content is allowed.
+ * @param {string|Uint8Array} payload - The text or bytes to protect. Any content is allowed.
  * @param {string} key - Secret key. Keep it server-side.
  * @param {number|null} [expiresIn] - Lifetime in seconds. null means no expiry.
  * @returns {string} The signed token.
@@ -138,19 +140,32 @@ export function sign(payload, key, expiresIn = null) {
     }
     const expiry = expiresIn === null ? ''
         : b64Encode(encoder.encode(String(Math.floor(Date.now() / 1000) + Math.trunc(expiresIn))));
-    const signedPart = `${b64Encode(encoder.encode(payload))}${SEPARATOR}${expiry}`;
+    const raw = payload instanceof Uint8Array ? payload : encoder.encode(payload);
+    const signedPart = `${b64Encode(raw)}${SEPARATOR}${expiry}`;
     return `${signedPart}${SEPARATOR}${signature(signedPart, key)}`;
 }
 
 /**
- * Verify a token and return its payload.
+ * Verify a token and return its payload as text.
  * @param {string} token - A token produced by sign().
  * @param {string} key - The same secret key used to sign.
- * @returns {string} The original payload.
+ * @returns {string} The original payload, decoded as UTF-8.
  * @throws {SignatureExpired} Signature valid, but the token has expired.
  * @throws {SignatureError} Malformed token, or signature mismatch.
  */
 export function verify(token, key) {
+    return decoder.decode(verifyBytes(token, key));
+}
+
+/**
+ * Verify a token and return its payload as bytes.
+ * @param {string} token - A token produced by sign().
+ * @param {string} key - The same secret key used to sign.
+ * @returns {Uint8Array} The original payload bytes.
+ * @throws {SignatureExpired} Signature valid, but the token has expired.
+ * @throws {SignatureError} Malformed token, or signature mismatch.
+ */
+export function verifyBytes(token, key) {
     if (!key) throw new RangeError('A non-empty key is required to verify a token.');
     const cut = token.lastIndexOf(SEPARATOR);
     if (cut < 0) throw new SignatureError("Malformed token: expected three '.'-separated fields.");
@@ -171,5 +186,5 @@ export function verify(token, key) {
         // Compare against the untruncated clock, as the Python version.
         if (Number(expiry) < Date.now() / 1000) throw new SignatureExpired('Token has expired.');
     }
-    return decoder.decode(b64Decode(encodedPayload));
+    return b64Decode(encodedPayload);
 }

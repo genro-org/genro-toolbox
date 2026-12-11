@@ -3,7 +3,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac, randomBytes} from 'node:crypto';
-import {sign, verify, SignatureError, SignatureExpired} from '@genrojs/toolbox';
+import {deflateSync} from 'node:zlib';
+import {sign, verify, verifyBytes, SignatureError, SignatureExpired} from '@genrojs/toolbox';
 
 // Tokens produced by genro_toolbox.signing.sign (Python) without expiry.
 const PYTHON_VECTORS = [
@@ -56,4 +57,11 @@ test('an empty key and a nonpositive lifetime are refused', () => {
     assert.throws(() => sign('hello', ''), RangeError);
     assert.throws(() => verify('a..b', ''), RangeError);
     assert.throws(() => sign('hello', 'secret', 0), RangeError);
+});
+
+test('a bytes payload round-trips through verifyBytes', () => {
+    const payload = new Uint8Array(deflateSync('{"path": "/data"}'));
+    assert.deepEqual(verifyBytes(sign(payload, 'secret'), 'secret'), payload);
+    assert.equal(sign('città', 'secret'), sign(new TextEncoder().encode('città'), 'secret'));
+    assert.throws(() => verifyBytes(sign(payload, 'secret').slice(0, -2) + 'AA', 'secret'), SignatureError);
 });

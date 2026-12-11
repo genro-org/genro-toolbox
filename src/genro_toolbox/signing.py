@@ -19,6 +19,10 @@ does not expire; it sits inside the signed area, so it cannot be altered.
 The signature is HMAC-SHA256 over the encoded ``<payload>.<expiry>`` prefix,
 compared with :func:`hmac.compare_digest`.
 
+A payload can be text or bytes. Text is signed as its UTF-8 bytes; use
+:func:`verify` to get text back and :func:`verify_bytes` to get the bytes,
+for example a compressed payload.
+
 Example:
     token = sign("hello", key="secret", expires_in=300)
     verify(token, key="secret")   # -> "hello"
@@ -57,11 +61,11 @@ def _signature(signed_part: str, key: str) -> str:
     return _b64_encode(mac.digest())
 
 
-def sign(payload: str, key: str, expires_in: int | None = None) -> str:
+def sign(payload: str | bytes, key: str, expires_in: int | None = None) -> str:
     """Sign a payload, optionally giving it a lifetime.
 
     Args:
-        payload: The string to protect. Any content is allowed.
+        payload: The text or bytes to protect. Any content is allowed.
         key: Secret key. Keep it server-side.
         expires_in: Lifetime in seconds. ``None`` means no expiry.
 
@@ -77,19 +81,38 @@ def sign(payload: str, key: str, expires_in: int | None = None) -> str:
         raise ValueError(f"expires_in must be a positive number of seconds, got {expires_in!r}.")
 
     expiry = "" if expires_in is None else _b64_encode(str(int(time.time()) + expires_in).encode())
-    signed_part = f"{_b64_encode(payload.encode('utf-8'))}{SEPARATOR}{expiry}"
+    raw = payload if isinstance(payload, bytes) else payload.encode("utf-8")
+    signed_part = f"{_b64_encode(raw)}{SEPARATOR}{expiry}"
     return f"{signed_part}{SEPARATOR}{_signature(signed_part, key)}"
 
 
 def verify(token: str, key: str) -> str:
-    """Verify a token and return its payload.
+    """Verify a token and return its payload as text.
 
     Args:
         token: A token produced by :func:`sign`.
         key: The same secret key used to sign.
 
     Returns:
-        The original payload, byte for byte.
+        The original payload, decoded as UTF-8.
+
+    Raises:
+        ValueError: If the key is empty.
+        SignatureExpired: Signature valid, but the token has expired.
+        SignatureError: Malformed token, or signature mismatch.
+    """
+    return verify_bytes(token, key).decode("utf-8")
+
+
+def verify_bytes(token: str, key: str) -> bytes:
+    """Verify a token and return its payload as bytes.
+
+    Args:
+        token: A token produced by :func:`sign`.
+        key: The same secret key used to sign.
+
+    Returns:
+        The original payload bytes.
 
     Raises:
         ValueError: If the key is empty.
@@ -121,4 +144,4 @@ def verify(token: str, key: str) -> str:
         if int(expiry) < time.time():
             raise SignatureExpired("Token has expired.")
 
-    return _b64_decode(encoded_payload).decode("utf-8")
+    return _b64_decode(encoded_payload)

@@ -9,7 +9,7 @@ __version__ = "0.20.0"
 from .decorators import extract_kwargs, metadata
 from .dict_utils import dictExtract
 from .named_list import NamedList
-from .signing import SignatureError, SignatureExpired, sign, verify
+from .signing import SignatureError, SignatureExpired, sign, verify, verify_bytes
 from .smartasync import (
     SmartLock,
     is_async_context,
@@ -50,6 +50,7 @@ __all__ = [
     "RETRY_PRESETS",
     "sign",
     "verify",
+    "verify_bytes",
     "SignatureError",
     "SignatureExpired",
 ]

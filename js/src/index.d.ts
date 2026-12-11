@@ -7,6 +7,8 @@ export class SignatureError extends Error {}
 /** The signature is valid but the token's expiry has passed. */
 export class SignatureExpired extends SignatureError {}
 /** Sign a payload with HMAC-SHA256, optionally giving it a lifetime in seconds. */
-export function sign(payload: string, key: string, expiresIn?: number | null): string;
-/** Verify a token produced by sign() and return its payload. */
+export function sign(payload: string | Uint8Array, key: string, expiresIn?: number | null): string;
+/** Verify a token produced by sign() and return its payload as text. */
 export function verify(token: string, key: string): string;
+/** Verify a token produced by sign() and return its payload as bytes. */
+export function verifyBytes(token: string, key: string): Uint8Array;

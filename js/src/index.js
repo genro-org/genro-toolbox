@@ -3,4 +3,4 @@
 // SPDX-License-Identifier: Apache-2.0
 export {parseDateExpression} from './dates/index.js';
 export {getUuid} from './uid.js';
-export {sign, verify, SignatureError, SignatureExpired} from './signing.js';
+export {sign, verify, verifyBytes, SignatureError, SignatureExpired} from './signing.js';

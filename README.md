@@ -210,6 +210,25 @@ verify(sign(payload, key=SECRET), key=SECRET) == payload  # True
 The expiry sits inside the signed area, so it cannot be stripped or extended.
 Omit `expires_in` for a token that never expires.
 
+A payload can also be bytes, for example a compressed payload. `verify_bytes`
+returns the payload bytes; `verify` returns them decoded as UTF-8:
+
+```python
+token = sign(zlib.compress(data), key=SECRET)
+data = zlib.decompress(verify_bytes(token, key=SECRET))
+```
+
+The JavaScript package exports the same functions with the same token format.
+They are synchronous and use no platform crypto module, so they run in Node,
+Bun, browsers and Workers. A token signed in one language verifies in the other.
+
+```js
+import {sign, verify, verifyBytes, SignatureError, SignatureExpired} from '@genrojs/toolbox';
+
+const token = sign('/srv/data', SECRET, 300);
+verify(token, SECRET);   // '/srv/data'
+```
+
 ### smartasync
 
 ```python

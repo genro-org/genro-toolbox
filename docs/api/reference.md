@@ -486,13 +486,13 @@ or `smartretry(**preset)`.
 ### Function Signature
 
 ```python
-def sign(payload: str, key: str, expires_in: int | None = None) -> str
+def sign(payload: str | bytes, key: str, expires_in: int | None = None) -> str
 ```
 
 ### Parameters
 
-**payload** : `str`
-: The string to protect. Any content is allowed.
+**payload** : `str | bytes`
+: The text or bytes to protect. Any content is allowed.
 
 **key** : `str`
 : Secret key. Keep it server-side.
@@ -571,6 +571,22 @@ except SignatureError:
 
 rejected  # True
 ```
+
+
+## verify_bytes
+
+```{eval-rst}
+.. autofunction:: genro_toolbox.verify_bytes
+```
+
+### Function Signature
+
+```python
+def verify_bytes(token: str, key: str) -> bytes
+```
+
+Same as `verify`, but returns the payload bytes. Use it for a payload signed as
+bytes, for example a compressed payload.
 
 ## SignatureError
 

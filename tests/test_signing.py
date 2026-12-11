@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import json
 import time
+import zlib
 
 import pytest
 
@@ -16,6 +17,7 @@ from genro_toolbox.signing import (
     SignatureExpired,
     sign,
     verify,
+    verify_bytes,
 )
 
 KEY = "server-side-secret"
@@ -175,3 +177,20 @@ class TestTokenShape:
         signature = base64.urlsafe_b64encode(mac).rstrip(b"=").decode()
         with pytest.raises(SignatureError, match="Malformed"):
             verify(f"{signed_part}.{signature}", KEY)
+
+
+class TestBytesPayload:
+    """A bytes payload is signed as is and comes back with verify_bytes."""
+
+    def test_bytes_round_trip(self):
+        payload = zlib.compress(b'{"path": "/data"}')
+        assert verify_bytes(sign(payload, KEY), KEY) == payload
+
+    def test_text_is_signed_as_utf8_bytes(self):
+        assert sign("città", KEY) == sign("città".encode(), KEY)
+        assert verify_bytes(sign("città", KEY), KEY) == "città".encode()
+
+    def test_verify_bytes_refuses_a_changed_token(self):
+        token = sign(b"\x00\xff", KEY)
+        with pytest.raises(SignatureError):
+            verify_bytes(token[:-2] + "AA", KEY)

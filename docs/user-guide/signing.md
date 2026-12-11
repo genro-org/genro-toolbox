@@ -130,6 +130,20 @@ verify(sign(payload, key="k"), key="k") == payload  # True
 
 The signature is compared with `hmac.compare_digest`, in constant time.
 
+## Bytes Payloads
+
+A payload can be bytes, for example a compressed payload. Text is signed as
+its UTF-8 bytes, so `sign("x", key)` and `sign(b"x", key)` give the same token.
+`verify_bytes` returns the payload bytes; `verify` returns them decoded as UTF-8.
+
+```python
+import zlib
+from genro_toolbox import sign, verify_bytes
+
+token = sign(zlib.compress(b'{"path": "/srv/data"}'), key=SECRET)
+zlib.decompress(verify_bytes(token, key=SECRET))  # b'{"path": "/srv/data"}'
+```
+
 ## Invalid Arguments
 
 An empty key, or an `expires_in` that is zero or negative, raises
@@ -158,9 +172,11 @@ message  # 'expires_in must be a positive number of seconds, got 0.'
 ## API Reference
 
 ```python
-def sign(payload: str, key: str, expires_in: int | None = None) -> str: ...
+def sign(payload: str | bytes, key: str, expires_in: int | None = None) -> str: ...
 
 def verify(token: str, key: str) -> str: ...
+
+def verify_bytes(token: str, key: str) -> bytes: ...
 
 class SignatureError(Exception): ...
 

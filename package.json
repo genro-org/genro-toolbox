@@ -1,7 +1,7 @@
 {
   "name": "@genrojs/toolbox",
   "version": "0.20.0",
-  "description": "JavaScript twin of genro-toolbox: natural-language date and period parser with the same results as the Python library.",
+  "description": "JavaScript twin of genro-toolbox: natural-language date and period parser, Genro IDs and HMAC-signed tokens with the same results as the Python library.",
   "main": "js/src/index.js",
   "type": "module",
   "exports": {

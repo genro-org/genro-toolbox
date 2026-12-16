@@ -67,6 +67,7 @@ user-guide/quickstart
 
 user-guide/extract-kwargs
 user-guide/metadata
+user-guide/crypto
 user-guide/mixins
 user-guide/safe-is-instance
 ```

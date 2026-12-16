@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add `genro_toolbox.crypto.Encryptor` for Genro-compatible R/Q/X columns via the `crypto` extra.
 - Python method composition in `genro_toolbox.mixins`, with class and instance
   targets, cooperative overrides, ordered hooks and per-receiver call tracking.
 

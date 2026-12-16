@@ -57,3 +57,7 @@ func("x", logging_level="INFO", cache_ttl=300, other=1)
 safe_is_instance(42, "builtins.int")           # True
 safe_is_instance(obj, "mymodule.MyClass")      # True (includes subclasses)
 ```
+
+## Python mixins
+
+Import `classMixin`, `cloneClass`, `clonedClassMixin`, `instanceMixin`, `customizable`, `oncalling` and `oncalled` from `genro_toolbox.mixins`. Compose in host order. Class composition mutates the class, cloned composition returns a shallow copy and instance composition binds to one receiver. Call `self.method_()` for the relative predecessor. ContextVar tracking starts at the second override. The internal history records displaced application names. Synchronous hooks run in order and only False stops a phase. Pass resolved classes for host-specific loaders. See the [mixins guide](../docs/user-guide/mixins.md) for executable examples and limits.

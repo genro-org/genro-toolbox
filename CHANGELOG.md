@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Python method composition in `genro_toolbox.mixins`, with class and instance
+  targets, cooperative overrides, ordered hooks and per-receiver call tracking.
+
 ## [0.21.0] - 2026-12-11
 
 ### Added

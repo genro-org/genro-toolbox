@@ -43,6 +43,7 @@ to check the shared period corpus, corrections and keyword examples.
 
 - **extract_kwargs** - Decorator to group kwargs by prefix
 - **metadata** - Decorator to stamp keyword arguments as attributes on functions or classes
+- **mixins** - Compose classes and individual objects with ordered hooks and cooperative overrides ([guide](docs/user-guide/mixins.md))
 - **dictExtract** - Extract dict items by key prefix
 - **NamedList** - Mutable list with access by column name or position and a shared index ([guide](docs/user-guide/named-list.md))
 - **smartsplit** - Split strings honoring escaped separators

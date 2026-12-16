@@ -178,3 +178,9 @@ def test_original_genropy_vectors():
     assert enc.decrypt(reversible) == enc.decrypt(searchable) == "Èsempio"
     assert enc.encrypt("Èsempio", "Q") == searchable
     assert enc.verify("Èsempio", token_hash)
+
+
+def test_key_presence_and_incomplete_hash():
+    assert not Encryptor().has_key
+    assert Encryptor("fixture-key").has_key
+    assert not Encryptor().verify("token", "$X$missing-separator")

@@ -58,7 +58,7 @@ class Encryptor:
 
     def _ensure_key(self):
         if not self._secret_key:
-            raise ValueError("No encryption key configured. " "Pass a secret key to Encryptor.")
+            raise ValueError("No encryption key configured. Pass a secret key to Encryptor.")
         if self._fernet is None:
             self._siv_key = _derive_siv_key(self._secret_key)
             self._fernet = Fernet(_derive_fernet_key(self._secret_key))
@@ -111,9 +111,8 @@ class Encryptor:
         if value.startswith(PREFIX_R):
             token = value[len(PREFIX_R) :].encode("ascii")
             return self._fernet.decrypt(token).decode("utf-8")
-        if value.startswith(PREFIX_Q):
-            ct = base64.b64decode(value[len(PREFIX_Q) :])
-            return AESSIV(self._siv_key).decrypt(ct, None).decode("utf-8")
+        ct = base64.b64decode(value[len(PREFIX_Q) :])
+        return AESSIV(self._siv_key).decrypt(ct, None).decode("utf-8")
 
     def verify(self, plain_value, stored_hash):
         """Verify a plain value against a stored mode-X hash.

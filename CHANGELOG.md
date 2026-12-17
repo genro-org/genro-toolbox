@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-17
+
+### Fixed
+
+- Python: mask columns declared as X in `Encryptor.decrypt_row()` even when
+  stored values are plaintext or reversible ciphertext. Existing data is unchanged.
+
+## [0.22.0] - 2026-12-16
+
 ### Added
 
 - Add `genro_toolbox.crypto.Encryptor` for Genro-compatible R/Q/X columns via the `crypto` extra.

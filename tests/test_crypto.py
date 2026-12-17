@@ -144,6 +144,18 @@ class TestEncryptorDecryptRow:
         assert row["tax_id"] == "PRCGNN51P14F205K"
         assert row["api_key"] == "sk-12345"
 
+    @pytest.mark.parametrize("stored_mode", [None, "R", "Q", "X"])
+    def test_x_column_masks_any_stored_token(self, stored_mode):
+        value = self.enc.encrypt("token", stored_mode) if stored_mode else "token"
+        row = {"token": value, "legacy": "plain"}
+        self.enc.decrypt_row(row, {"token": "X", "legacy": "R"})
+        assert row == {"token": None, "legacy": "plain"}
+
+    def test_x_column_skips_decryption_and_preserves_partial_rows(self):
+        row = {"token": self.enc.encrypt("token", "R"), "empty": None}
+        Encryptor().decrypt_row(row, {"token": "X", "empty": "X", "missing": "X"})
+        assert row == {"token": None, "empty": None}
+
     def test_none_values_skipped(self):
         row = {"tax_id": None}
         self.enc.decrypt_row(row, {"tax_id": "Q"})

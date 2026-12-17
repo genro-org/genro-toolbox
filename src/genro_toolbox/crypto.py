@@ -141,12 +141,15 @@ class Encryptor:
     def decrypt_row(self, row, encrypted_columns):
         """Decrypt all encrypted fields in a row dict, in place.
 
+        Columns declared as X always read as None, even when legacy
+        rows contain plaintext or reversible ciphertext.
+
         Args:
             row: A dict-like row object (modified in place).
             encrypted_columns: A dict ``{field_name: mode}`` from the
                 compiled query's ``encryptedColumns``.
         """
-        for field in encrypted_columns:
+        for field, mode in encrypted_columns.items():
             v = row.get(field)
             if v is not None:
-                row[field] = self.decrypt(v)
+                row[field] = None if mode == "X" else self.decrypt(v)

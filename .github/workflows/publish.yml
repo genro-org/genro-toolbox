@@ -22,13 +22,27 @@ jobs:
           pip install build
 
       - name: Build package
-        run: python -m build
+        run: |
+          python -VV
+          python -m pip show build
+          python -m build &
+          pid=$!
+          peak=0
+          while kill -0 "$pid" 2>/dev/null; do
+            size=$(du -sk . | cut -f1)
+            if ((size > peak)); then peak=$size; fi
+            sleep 0.2
+          done
+          wait "$pid"
+          echo "Peak sampled workspace size: $peak KiB"
+          sha256sum dist/*
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
+          retention-days: 3
 
   test:
     runs-on: ubuntu-latest
@@ -49,7 +63,13 @@ jobs:
 
       - name: Install package from wheel
         run: |
-          pip install dist/*.whl
+          sha256sum dist/*
+          python -m pip install dist/*.whl pytest pytest-asyncio
+
+      - name: Test mixins from the installed wheel
+        run: |
+          python -c "import genro_toolbox as t; print(t.__file__, t.__version__)"
+          python -m pytest -o pythonpath= -q tests/test_mixins.py
 
       - name: Test import
         run: |

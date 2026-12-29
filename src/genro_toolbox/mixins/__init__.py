@@ -29,7 +29,7 @@ __all__ = [
 
 _DEFAULT = "js_requires,css_requires,py_requires"
 _ORDER = count()
-_RESERVED = set(dir(type)) | {"__weakref__", "__onmixin__", "__mixin_history__"}
+_RESERVED = set(dir(type)) | {"__weakref__", "__onmixin__", "__mixin_history__", "__mixin_source__"}
 _CLASS_SKIP = _RESERVED | {"__on_class_mixin__", "__py_requires__", "proxy"}
 _INSTANCE_SKIP = _RESERVED | {"mixin", "proxy_class", "proxy_class_"}
 
@@ -116,6 +116,7 @@ def _routed(func: Any, source: Any, proxy: Any = None) -> Any:
         func.__code__, func.__globals__, func.__name__, func.__defaults__, func.__closure__
     )
     vars(copy).update(vars(func))
+    vars(copy)["__mixin_origin__"] = getattr(func, "__mixin_origin__", func)
     for attr in ("__kwdefaults__", "__qualname__", "__doc__", "__module__", "__annotations__"):
         setattr(copy, attr, getattr(func, attr))
     for attr in ("__mixin_pkg", "__mixin_path"):
@@ -158,9 +159,13 @@ def classMixin(
     methods: Any = None,
     only_callables: bool = True,
     exclude: Any = _DEFAULT,
+    *,
+    seen_sources: set[Any] | None = None,
     **kwargs: Any,
 ) -> None:
-    """Compose on the class, processing dependencies before local members."""
+    """Process each dependency once. Sibling roots may share a traversal set."""
+    if seen_sources is None:
+        seen_sources = set()
     if source_class is None:
         return
     if isinstance(source_class, str):
@@ -170,14 +175,35 @@ def classMixin(
                 if not hasattr(src, "is_proxy"):
                     raise ValueError(f"{src.__name__} is not a proxy")
                 aliased: Any = cloneClass(src.__name__, src)
+                aliased.__mixin_source__ = src
                 aliased.proxy_name = alias.strip()
                 src = aliased
-            classMixin(target_class, src, methods, only_callables, exclude, **kwargs)
+            classMixin(
+                target_class,
+                src,
+                methods,
+                only_callables,
+                exclude,
+                seen_sources=seen_sources,
+                **kwargs,
+            )
         return
     src = source_class
+    identity = (vars(src).get("__mixin_source__", src), getattr(src, "proxy_name", None))
+    if identity in seen_sources:
+        return
+    seen_sources.add(identity)
     if hasattr(src, "__py_requires__"):
         for dependency in src.__py_requires__(target_class, **kwargs):
-            classMixin(target_class, dependency, methods, only_callables, exclude, **kwargs)
+            classMixin(
+                target_class,
+                dependency,
+                methods,
+                only_callables,
+                exclude,
+                seen_sources=seen_sources,
+                **kwargs,
+            )
     proxy = getattr(src, "proxy_name", None) or getattr(src, "proxy", None)
     if proxy is True:
         proxy = src.__name__.lower()

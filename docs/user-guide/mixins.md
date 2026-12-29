@@ -33,7 +33,21 @@ assert Quote().total(5) == 5
 
 The public call enters RoundTrip. Its call to `total_` enters Delivery, whose own call to `total_` reaches Quote. Calling `total_` outside the chain starts at Delivery. An override may omit the call or delegate more than once. Keep signatures compatible at each step.
 
-An ordinary method and its first override use direct calls. From the second override, a ContextVar tracks the active level for each receiver. Returning or raising restores the previous position. Synchronous chains and chains of coroutine methods are tested separately. Mixing both styles, suspended generators, detached child tasks and replacement during active calls are outside the tested contract.
+An ordinary method and its first override use direct calls. From the second override, a ContextVar tracks the active level for each receiver. Returning or raising restores the previous position. Each chain must use one style throughout: regular methods, coroutine methods or synchronous generator methods. Mixed chains, asynchronous generators, detached child tasks and replacement during active calls are outside the tested contract.
+
+### Synchronous generators
+
+When every layer is a synchronous generator function, overrides can delegate
+with `yield from self.rows_()`. From the second override, the dispatcher
+restores the layer on each advancement and releases it before yielding to the
+caller. Two iterators on the same instance can be consumed independently.
+The dispatcher forwards `send`, `throw`, and `close` and propagates the final
+return value through `yield from`.
+
+The public method remains a generator function. The generated predecessor
+alias is a regular function returning a generator. It captures the selected
+layer at call time so the caller may start iteration later. Consequently,
+`inspect.isgeneratorfunction(obj.rows_)` is false for this dispatcher.
 
 ## Choose a target
 
@@ -44,6 +58,24 @@ An ordinary method and its first override use direct calls. From the second over
 Use `methods` and `exclude` with lists or comma-separated names. A trailing star matches a prefix. By default the selection omits `js_requires`, `css_requires` and `py_requires`. The instance path accepts `attributes` for explicitly selected data, or `only_callables=False` for public data. Values are assigned by reference.
 
 Use `mangling_th="orders"` to expose `th_struct` as `orders_struct`. A matching mapping takes priority over `prefix`. The optional `suffix` comes last. Renaming a method does not rewrite references inside its body.
+
+## Previous values and repeated composition
+
+On the first instance override, `name_` preserves the old value, including
+`None`. A standalone callable keeps its signature and a method bound to
+another object keeps its receiver. Only callable predecessors can be invoked
+through a deeper chain. Read a data predecessor as a value at the first
+override. A deeper dispatcher cannot expose that data as an ordinary attribute.
+
+Applying the same method or composed chain again at the top leaves the
+history unchanged. The original function, destination name, package, path
+and proxy determine the match. Separate explicit calls in the order A, B, A
+retain all three layers. Per-call initialization hooks still run.
+
+Within one `classMixin` traversal the first occurrence of a dependency wins.
+For a list of sibling requirements, pass the same fresh `seen_sources=set()`
+to all roots of that traversal. Start a new set for each target and independent
+composition. A proxy alias counts as a separate destination.
 
 ## Add independent hooks
 
@@ -83,7 +115,7 @@ Both phases run in composition order. Exactly False stops a phase. A veto before
 
 ## Inspect a collision
 
-The internal debugger view `quote.__mixin_history__["total"]` contains an ordered tuple of unbound implementations in `layers`. Index zero is the original. Inspect each function's module, qualified name and available routing metadata. No numbered attributes are generated. An application-defined `total_` displaced by an override is recorded in `collision`. The generated predecessor takes precedence. Treat this private representation as read-only.
+The internal debugger view `quote.__mixin_history__["total"]` contains an ordered tuple of implementations (including preserved instance values) in `layers`. Index zero is the original. Inspect each function's module, qualified name and available routing metadata. No numbered attributes are generated. An application-defined `total_` displaced by an override is recorded in `collision`. The generated predecessor takes precedence. Treat this private representation as read-only.
 
 ## Host integration
 

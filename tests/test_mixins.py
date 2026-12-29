@@ -432,3 +432,216 @@ def test_explicit_rebinding_supersedes_stored_history():
     assert not hasattr(receiver, "calculate_")
     instanceMixin(holder, B)
     assert holder.calculate(2) == 18
+
+
+@pytest.mark.parametrize("value", ["plain", None, 0, False, lambda: 7])
+def test_instance_preserves_existing_value(value):
+    target = Target()
+    target.calculate = value
+    instanceMixin(target, Original)
+    assert target.calculate_ is value
+    assert target.calculate(3) == 3
+
+
+def test_prebound_and_free_callables_survive_dispatch_and_transfer():
+    class Other:
+        def calculate(self, x, **kwargs):
+            return self.offset + x
+
+    other = Other()
+    other.offset = 4
+    for original in (other.calculate, lambda x, **kwargs: x + 4):
+        target = Target()
+        target.calculate = original
+        instanceMixin(target, A)
+        assert target.calculate_ is original
+        assert target.calculate(1) == 15
+        instanceMixin(target, B)
+        assert target.calculate(1) == 30
+        receiver = Target()
+        instanceMixin(receiver, target)
+        instanceMixin(receiver, target)
+        assert len(receiver.__mixin_history__["calculate"].layers) == 3
+        assert receiver.calculate(1) == 30
+
+
+@pytest.mark.parametrize("kind", ["class", "instance"])
+def test_repeat_only_skips_identical_top_layers(kind):
+    dest = compose(kind, Original, A, A)
+    obj = dest() if kind == "class" else dest
+    assert obj.calculate(1) == 11
+    apply = classMixin if kind == "class" else instanceMixin
+    apply(dest, B)
+    apply(dest, A)
+    assert obj.calculate(1) == 32
+    source = compose("class", Original, A, B)
+    apply(dest, source)
+    apply(dest, source)
+    assert len(dest.__mixin_history__["calculate"].layers) == 7
+
+
+def test_repeat_keeps_distinct_routes_and_manual_rebinding():
+    first = type("First", (A,), {"__mixin_path": "one"})
+    second = type("Second", (A,), {"__mixin_path": "two"})
+    target = compose("instance", Original, first, second)
+    assert target.calculate(1) == 21
+    target.calculate = lambda x, **kw: 8
+    instanceMixin(target, second)
+    assert target.calculate(1) == 18
+
+
+def test_dependency_order_is_local_to_one_composition():
+    events = []
+
+    class Shared(Original):
+        @classmethod
+        def __on_class_mixin__(cls, target):
+            events.append(target)
+
+    class Left(A):
+        @classmethod
+        def __py_requires__(cls, target):
+            yield Shared
+
+    class Right(B):
+        @classmethod
+        def __py_requires__(cls, target):
+            yield Shared
+
+    class Root:
+        @classmethod
+        def __py_requires__(cls, target):
+            yield Left
+            yield Right
+
+    first = compose("class", Root)
+    second = compose("class", Root)
+    assert events == [first, second]
+    assert first().calculate(1) == second().calculate(1) == 22
+
+
+def test_repeated_application_stays_direct():
+    target = Target()
+    for _ in range(1000):
+        instanceMixin(target, Original)
+    assert len(target.__mixin_history__["calculate"].layers) == 1
+    assert not hasattr(target, "calculate_")
+    assert target.calculate(5) == 5
+
+
+def test_reused_bound_method_and_route_scope():
+    from types import MethodType
+
+    target = Target()
+    original = MethodType(Original.calculate, target)
+    target.calculate = original
+    instanceMixin(target, A)
+    assert target.calculate_ is original
+    instanceMixin(target, type("Extra", (A,), {"__mixin_pkg": "extra"}))
+    assert target.calculate(2) == 22
+
+
+def test_distinct_proxy_aliases_in_one_traversal(tmp_path):
+    module = tmp_path / "proxy.py"
+    module.write_text("class Items:\n    is_proxy = True\n    proxy = True\n")
+    seen = set()
+    cls = type("Resource", (), {})
+    for alias in ("one", "two", "one"):
+        classMixin(cls, f"{module}:Items AS {alias}", seen_sources=seen)
+    assert len(seen) == 2
+    assert cls.one_proxyclass is not cls.two_proxyclass
+
+
+@pytest.mark.parametrize("kind", ["class", "instance"])
+def test_generator_protocol_and_interleaved_iterations(kind):
+    class Source:
+        def rows(self, tag):
+            try:
+                try:
+                    value = yield ("base", tag)
+                except ValueError:
+                    value = "handled"
+                yield value
+                return 42
+            finally:
+                self.closed.append(tag)
+
+    class Middle:
+        def rows(self, tag):
+            result = yield from self.rows_(tag)
+            yield ("middle", result)
+
+    class Outer:
+        def rows(self, tag):
+            yield from self.rows_(tag)
+            yield ("outer", tag)
+
+    dest = compose(kind, Source, Middle, Outer)
+    obj = dest() if kind == "class" else dest
+    obj.closed = []
+    first, second = obj.rows(1), obj.rows(2)
+    assert next(first) == ("base", 1)
+    assert inspect.isgeneratorfunction(obj.rows)
+    assert not inspect.isgeneratorfunction(obj.rows_)
+    # A suspended base layer must not affect a fresh predecessor lookup.
+    assert list(obj.rows_(3)) == [("base", 3), None, ("middle", 42)]
+    assert next(second) == ("base", 2)
+    assert first.send(7) == 7
+    assert second.throw(ValueError()) == "handled"
+    assert list(first) == [("middle", 42), ("outer", 1)]
+    assert list(second) == [("middle", 42), ("outer", 2)]
+    abandoned = obj.rows(4)
+    next(abandoned)
+    abandoned.close()
+    failed = obj.rows(5)
+    next(failed)
+    with pytest.raises(RuntimeError, match="abort"):
+        failed.throw(RuntimeError("abort"))
+    assert obj.closed == [3, 1, 2, 4, 5]
+    assert list(obj.rows_(6))[-1] == ("middle", 42)
+
+
+@pytest.mark.parametrize("kind", ["class", "instance"])
+def test_generator_predecessor_captured_before_iteration(kind):
+    class Source:
+        def rows(self):
+            yield "original"
+
+    class Middle:
+        def rows(self):
+            yield self.rows_()
+
+    class Outer:
+        def rows(self):
+            yield from self.rows_()
+
+    dest = compose(kind, Source, Middle, Outer)
+    obj = dest() if kind == "class" else dest
+    (deferred,) = obj.rows()
+    assert list(deferred) == ["original"]
+
+
+def test_generator_close_runs_in_its_own_layer():
+    class Source:
+        def rows(self):
+            yield "source"
+
+    class Middle:
+        def rows(self):
+            try:
+                yield "middle"
+            finally:
+                self.finalized = next(self.rows_())
+
+    class Outer:
+        def rows(self):
+            yield from self.rows_()
+
+    obj = compose("instance", Source, Middle)
+    assert obj.rows.__func__.__code__ is Middle.rows.__code__
+    assert obj.rows_.__func__.__code__ is Source.rows.__code__
+    instanceMixin(obj, Outer)
+    iterator = obj.rows()
+    assert next(iterator) == "middle"
+    iterator.close()
+    assert obj.finalized == "source"

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-29
+
+### Fixed
+
+- Preserve existing instance values and bound receivers across mixin overrides.
+- Avoid duplicate top layers and visit shared dependencies at their first occurrence.
+- Restore the active layer at each step of synchronous generator chains, including
+  delayed iteration, exceptions and early close.
+
 ## [0.22.1] - 2026-12-17
 
 ### Fixed
